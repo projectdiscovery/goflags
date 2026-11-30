@@ -50,6 +50,8 @@ func (rateLimitMap *RateLimitMap) Set(value string) error {
 		if idxSep := strings.Index(rateLimit, kvSep); idxSep > 0 {
 			k = rateLimit[:idxSep]
 			v = rateLimit[idxSep+1:]
+		} else if rateLimit != "" {
+			return errors.New("parse error: expected format k=v/d (e.g., scanme.sh=10/s) got " + rateLimit)
 		}
 
 		// note:
@@ -146,7 +148,7 @@ func (flagSet *FlagSet) RateLimitMapVarP(field *RateLimitMap, long, short string
 func parseRateLimit(s string) (RateLimit, error) {
 	sArr := strings.Split(s, "/")
 
-	if len(sArr) < 2 {
+	if len(sArr) != 2 {
 		return RateLimit{}, errors.New("parse error: expected format k=v/d (e.g., scanme.sh=10/s got " + s)
 	}
 

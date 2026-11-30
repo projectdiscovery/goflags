@@ -90,4 +90,32 @@ func TestRateLimitMapVar(t *testing.T) {
 		assert.ErrorContains(t, err, "parse error")
 		tearDown(t.Name())
 	})
+
+	t.Run("malformed-entries", func(t *testing.T) {
+		for _, value := range []string{"hackertarget", "hackertarget:10/s", "=10/s", "hackertarget=10/s/x"} {
+			var rateLimitMap RateLimitMap
+			err := rateLimitMap.Set(value)
+			assert.ErrorContains(t, err, "parse error", value)
+			assert.True(t, rateLimitMap.IsEmpty(), value)
+		}
+		tearDown(t.Name())
+	})
+
+	t.Run("malformed-entry-in-flag", func(t *testing.T) {
+		var rateLimitMap RateLimitMap
+		flagSet := NewFlagSet()
+		flagSet.CreateGroup("Config", "Config",
+			flagSet.RateLimitMapVarP(&rateLimitMap, "rate-limits", "rls", nil, "rate limits", CommaSeparatedStringSliceOptions),
+		)
+		err := flagSet.CommandLine.Set("rls", "hackertarget=1/s,github:1/ms")
+		assert.ErrorContains(t, err, "github:1/ms")
+		tearDown(t.Name())
+	})
+
+	t.Run("empty-entry", func(t *testing.T) {
+		var rateLimitMap RateLimitMap
+		assert.Nil(t, rateLimitMap.Set(""))
+		assert.True(t, rateLimitMap.IsEmpty())
+		tearDown(t.Name())
+	})
 }
