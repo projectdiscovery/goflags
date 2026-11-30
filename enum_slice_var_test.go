@@ -59,3 +59,17 @@ func TestEnumSliceVar(t *testing.T) {
 		tearDown(t.Name())
 	})
 }
+
+func TestEnumSliceVarDefaultsKeepTheirOrder(t *testing.T) {
+	allowed := AllowdTypes{"type1": Type1, "type2": Type2, "nil": Nil}
+
+	// The defaults used to be collected by ranging over the allowed types map,
+	// so their order changed from one run to the next.
+	for range 50 {
+		var values []string
+		flagData := NewFlagSet().EnumSliceVar(&values, "enum", []EnumVariable{Type2, Type1}, "enum", allowed)
+
+		assert.Equal(t, []string{"type2", "type1"}, values)
+		assert.Equal(t, "type2,type1", flagData.defaultValue)
+	}
+}

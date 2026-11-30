@@ -415,16 +415,11 @@ func (flagSet *FlagSet) EnumVar(field *string, long string, defaultValue EnumVar
 
 // EnumVarP adds a enum flag with a shortname and longname
 func (flagSet *FlagSet) EnumVarP(field *string, long, short string, defaultValue EnumVariable, usage string, allowedTypes AllowdTypes) *FlagData {
-	var hasDefaultValue bool
-	for k, v := range allowedTypes {
-		if v == defaultValue {
-			hasDefaultValue = true
-			*field = k
-		}
-	}
-	if !hasDefaultValue {
+	names := allowedTypes.namesOf(defaultValue)
+	if len(names) == 0 {
 		panic("undefined default value")
 	}
+	*field = names[0]
 	flagData := &FlagData{
 		usage:        usage,
 		long:         long,
@@ -448,12 +443,8 @@ func (flagSet *FlagSet) EnumSliceVar(field *[]string, long string, defaultValues
 // EnumVarP adds a enum flag with a shortname and longname
 func (flagSet *FlagSet) EnumSliceVarP(field *[]string, long, short string, defaultValues []EnumVariable, usage string, allowedTypes AllowdTypes) *FlagData {
 	var defaults []string
-	for k, v := range allowedTypes {
-		for _, defaultValue := range defaultValues {
-			if v == defaultValue {
-				defaults = append(defaults, k)
-			}
-		}
+	for _, defaultValue := range defaultValues {
+		defaults = append(defaults, allowedTypes.namesOf(defaultValue)...)
 	}
 	if len(defaults) == 0 {
 		panic("undefined default value")

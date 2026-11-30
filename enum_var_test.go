@@ -74,3 +74,15 @@ func TestEnumVarErrorListsAllowedValuesInOrder(t *testing.T) {
 
 	assert.EqualError(t, err, "allowed values are csv, json, yaml")
 }
+
+func TestEnumVarDefaultWithSeveralNames(t *testing.T) {
+	allowed := AllowdTypes{"warning": Type1, "warn": Type1, "error": Type2}
+
+	for range 50 {
+		var value string
+		flagData := NewFlagSet().EnumVar(&value, "level", Type1, "level", allowed)
+
+		assert.Equal(t, "warn", value)
+		assert.Equal(t, "warn", flagData.defaultValue)
+	}
+}
