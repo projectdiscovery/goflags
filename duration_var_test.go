@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestDurationVar(t *testing.T) {
@@ -40,4 +41,17 @@ func TestDurationVar(t *testing.T) {
 		assert.Equal(t, 2*time.Second, tt)
 		tearDown(t.Name())
 	})
+}
+
+func TestDurationValueSetInvalidKeepsValue(t *testing.T) {
+	tt := 7 * time.Second
+	d := (*durationValue)(&tt)
+
+	err := d.Set("abc")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "abc", "error should say why the value was rejected")
+	require.Equal(t, 7*time.Second, tt, "a rejected value must not change the field")
+
+	require.NoError(t, d.Set("2m"))
+	require.Equal(t, 2*time.Minute, tt)
 }
