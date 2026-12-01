@@ -22,6 +22,19 @@ func (a AllowdTypes) String() string {
 	return strings.Join(slices.Sorted(maps.Keys(a)), ", ")
 }
 
+// namesOf returns the allowed names that map to value, sorted for the same
+// reason as String: ranging over the map alone would pick them in a different
+// order on every run.
+func (a AllowdTypes) namesOf(value EnumVariable) []string {
+	var names []string
+	for _, name := range slices.Sorted(maps.Keys(a)) {
+		if a[name] == value {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 type EnumVar struct {
 	allowedTypes AllowdTypes
 	value        *string
