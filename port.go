@@ -86,6 +86,7 @@ func (port *Port) AsPorts() []int {
 	for k := range port.kv {
 		ports = append(ports, k)
 	}
+	sort.Ints(ports)
 	return ports
 }
 
