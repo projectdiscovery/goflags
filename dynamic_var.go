@@ -17,21 +17,16 @@ type dynamicFlag struct {
 
 func (df *dynamicFlag) Set(value string) error {
 	fieldKind := reflect.TypeOf(df.field).Elem().Kind()
-	var (
-		optionWithoutValue bool
-		pv                 bool
-	)
-	if value == "t" || value == "T" || value == "true" || value == "TRUE" {
-		pv = true
-		optionWithoutValue = true
-	} else if value == "f" || value == "F" || value == "false" || value == "FALSE" {
-		pv = false
-	}
+	optionWithoutValue := value == "t" || value == "T" || value == "true" || value == "TRUE"
 
 	switch fieldKind {
 	case reflect.Bool:
 		boolField := df.field.(*bool)
-		*boolField = pv
+		newValue, err := strconv.ParseBool(value)
+		if err != nil {
+			return err
+		}
+		*boolField = newValue
 	case reflect.Int:
 		intField := df.field.(*int)
 		if optionWithoutValue {
