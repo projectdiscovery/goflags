@@ -32,7 +32,7 @@ func (runtimeMap RuntimeMap) String() string {
 	sort.Strings(keys)
 	for i, key := range keys {
 		if i > 0 {
-			defaultBuilder.WriteString(kvSep)
+			defaultBuilder.WriteString(",")
 		}
 		fmt.Fprintf(defaultBuilder, "\"%s\"=\"%s\"", key, runtimeMap.kv[key])
 	}

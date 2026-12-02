@@ -393,7 +393,7 @@ func TestMapFlagValueStringsAreDeterministic(t *testing.T) {
 	}}
 	ports := Port{kv: map[int]struct{}{443: {}, 80: {}}}
 
-	require.Equal(t, `{"a"="1"="b"="2"}`, runtimeMap.String())
+	require.Equal(t, `{"a"="1","b"="2"}`, runtimeMap.String())
 	require.Equal(t, `{"a":"1/1s","b":"2/1s"}`, rateLimitMap.String())
 	require.Equal(t, `(80,443)`, ports.String())
 }
