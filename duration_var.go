@@ -1,8 +1,9 @@
 package goflags
 
 import (
-	"errors"
+	"fmt"
 	"time"
+
 	timeutil "github.com/projectdiscovery/utils/time"
 )
 
@@ -16,10 +17,10 @@ func newDurationValue(val time.Duration, p *time.Duration) *durationValue {
 func (d *durationValue) Set(s string) error {
 	v, err := timeutil.ParseDuration(s)
 	if err != nil {
-		err = errors.New("parse error")
+		return fmt.Errorf("parse error: %w", err)
 	}
 	*d = durationValue(v)
-	return err
+	return nil
 }
 
 func (d *durationValue) Get() any { return time.Duration(*d) }

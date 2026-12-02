@@ -198,3 +198,11 @@ func BenchmarkPortStringFull(b *testing.B) {
 		}
 	}
 }
+
+func TestAsPortsIsSorted(t *testing.T) {
+	var port Port
+	require.NoError(t, port.Set("8080,443,22-25,80,21"))
+	for i := 0; i < 20; i++ {
+		require.Equal(t, []int{21, 22, 23, 24, 25, 80, 443, 8080}, port.AsPorts())
+	}
+}
