@@ -24,6 +24,36 @@ func TestDynamicVar(t *testing.T) {
 		tearDown(t.Name())
 	})
 
+	t.Run("with bool values accepted by strconv.ParseBool", func(t *testing.T) {
+		for value, want := range map[string]bool{"1": true, "True": true, "0": false, "False": false} {
+			var b bool
+			flagSet := NewFlagSet()
+			flagSet.CreateGroup("Option", "option",
+				flagSet.DynamicVar(&b, "kev", !want, "kev with or without value"),
+			)
+			os.Args = []string{
+				os.Args[0],
+				"-kev=" + value,
+			}
+			err := flagSet.Parse()
+			assert.Nil(t, err)
+			assert.Equal(t, want, b, "-kev=%s", value)
+			tearDown(t.Name())
+		}
+	})
+
+	t.Run("with invalid bool value", func(t *testing.T) {
+		b := true
+		flagSet := NewFlagSet()
+		flagSet.CreateGroup("Option", "option",
+			flagSet.DynamicVar(&b, "kev", true, "kev with or without value"),
+		)
+		err := flagSet.CommandLine.Set("kev", "yes")
+		assert.Error(t, err)
+		assert.True(t, b)
+		tearDown(t.Name())
+	})
+
 	t.Run("without value for int as type", func(t *testing.T) {
 		var i int
 		flagSet := NewFlagSet()
