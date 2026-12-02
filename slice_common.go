@@ -74,7 +74,7 @@ func ToStringSlice(value string, options Options) ([]string, error) {
 		if options.Normalize != nil {
 			part = options.Normalize(part)
 		}
-		if !options.IsEmpty(part) {
+		if options.IsEmpty == nil || !options.IsEmpty(part) {
 			result = append(result, part)
 		}
 	}

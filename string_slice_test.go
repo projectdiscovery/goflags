@@ -2,6 +2,7 @@ package goflags
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -191,4 +192,32 @@ func TestUnicodeStringSlice(t *testing.T) {
 			assert.Equal(t, tc.expected, result)
 		})
 	}
+}
+
+func TestToStringSliceWithoutIsEmpty(t *testing.T) {
+	t.Run("normalize only", func(t *testing.T) {
+		result, err := ToStringSlice("a, b", Options{Normalize: strings.TrimSpace})
+		assert.Nil(t, err)
+		assert.Equal(t, []string{"a", "b"}, result)
+	})
+
+	t.Run("from file only", func(t *testing.T) {
+		file, err := os.CreateTemp(t.TempDir(), "items")
+		assert.Nil(t, err)
+		_, err = file.WriteString("one\ntwo\n")
+		assert.Nil(t, err)
+		assert.Nil(t, file.Close())
+
+		result, err := ToStringSlice(file.Name(), Options{IsFromFile: isFromFile})
+		assert.Nil(t, err)
+		assert.Equal(t, []string{"one", "two"}, result)
+	})
+
+	t.Run("flag with custom options", func(t *testing.T) {
+		var values StringSlice
+		flagSet := NewFlagSet()
+		flagSet.StringSliceVarP(&values, "item", "i", []string{"x"}, "items", Options{Normalize: strings.TrimSpace})
+		assert.Nil(t, flagSet.CommandLine.Set("item", " y "))
+		assert.Equal(t, StringSlice{"y"}, values)
+	})
 }
