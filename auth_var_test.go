@@ -1,6 +1,7 @@
 package goflags
 
 import (
+	"fmt"
 	"os"
 	"testing"
 
@@ -64,4 +65,23 @@ func TestAuthVarFlagOverridesEnv(t *testing.T) {
 	assert.Nil(t, err)
 	assert.Equal(t, "flag-token", authValue)
 	assert.Equal(t, "flag-token", os.Getenv(envKey))
+}
+
+func TestAuthVarRejectsInvalidEnvKey(t *testing.T) {
+	t.Parallel()
+
+	for _, envKey := range []string{"MY=TOKEN", "MY\x00TOKEN"} {
+		var authValue string
+
+		want := fmt.Sprintf("invalid environment variable name %q for flag -auth", envKey)
+		assert.PanicsWithValue(t, want, func() {
+			NewFlagSet().AuthVar(&authValue, "auth", envKey, "authentication token")
+		})
+	}
+
+	var authValue string
+
+	assert.NotPanics(t, func() {
+		NewFlagSet().AuthVar(&authValue, "auth", "", "authentication token")
+	}, "an empty env key means no environment variable")
 }

@@ -3,6 +3,7 @@ package goflags
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"golang.org/x/term"
 )
@@ -69,6 +70,12 @@ func (flagSet *FlagSet) AuthVar(field *string, long, envKey, usage string) *Flag
 func (flagSet *FlagSet) AuthVarP(field *string, long, short, envKey, usage string) *FlagData {
 	if field == nil {
 		panic(fmt.Errorf("field cannot be nil for flag -%v", long))
+	}
+
+	// Environment variable names can't contain = or NUL. Set ignores the
+	// os.Setenv error, so reject such a name here instead.
+	if strings.ContainsAny(envKey, "=\x00") {
+		panic(fmt.Sprintf("invalid environment variable name %q for flag -%v", envKey, long))
 	}
 
 	if envKey != "" {
