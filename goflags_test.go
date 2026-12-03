@@ -28,7 +28,6 @@ func TestParseInt64(t *testing.T) {
 		err := flagSet.Parse()
 		require.Nil(t, err)
 		require.Equal(t, int64(9876543210), val)
-		tearDown(t.Name())
 	})
 
 	t.Run("short flag", func(t *testing.T) {
@@ -40,7 +39,6 @@ func TestParseInt64(t *testing.T) {
 		err := flagSet.Parse()
 		require.Nil(t, err)
 		require.Equal(t, int64(9876543210), val)
-		tearDown(t.Name())
 	})
 
 	t.Run("default value", func(t *testing.T) {
@@ -52,7 +50,6 @@ func TestParseInt64(t *testing.T) {
 		err := flagSet.Parse()
 		require.Nil(t, err)
 		require.Equal(t, int64(42), val)
-		tearDown(t.Name())
 	})
 }
 
@@ -163,8 +160,6 @@ UPDATE:
    -duc, -disable-update-check  disable automatic update check
 `
 	assert.Equal(t, expected, actual)
-
-	tearDown(t.Name())
 }
 
 func TestIncorrectStringFlagsCausePanic(t *testing.T) {
@@ -175,8 +170,6 @@ func TestIncorrectStringFlagsCausePanic(t *testing.T) {
 	assert.Panics(t, flagSet.usageFunc)
 
 	// env GOOS=linux GOARCH=amd64 go build main.go -o nuclei
-
-	tearDown(t.Name())
 }
 
 func TestIncorrectFlagsCausePanic(t *testing.T) {
@@ -201,8 +194,6 @@ func TestIncorrectFlagsCausePanic(t *testing.T) {
 		uniqueName := strconv.Itoa(index)
 		t.Run(uniqueName, func(t *testing.T) {
 			assert.Panics(t, func() {
-				tearDown(uniqueName)
-
 				flagSet := NewFlagSet()
 				var stringData string
 
@@ -251,8 +242,6 @@ func TestParseStringSlice(t *testing.T) {
 	assert.Nil(t, err)
 
 	assert.Equal(t, StringSlice{header1, header2, header3}, stringSlice)
-	tearDown(t.Name())
-
 }
 
 func TestParseCommaSeparatedStringSlice(t *testing.T) {
@@ -275,7 +264,6 @@ func TestParseCommaSeparatedStringSlice(t *testing.T) {
 	assert.Nil(t, err)
 
 	assert.Equal(t, csStringSlice, StringSlice{value1, value2, value3})
-	tearDown(t.Name())
 }
 
 func TestParseFileCommaSeparatedStringSlice(t *testing.T) {
@@ -305,7 +293,6 @@ value3`
 	assert.Nil(t, err)
 
 	assert.Equal(t, csStringSlice, StringSlice{value1, value2, value3})
-	tearDown(t.Name())
 }
 
 func TestSetDefaultStringSliceValue(t *testing.T) {
@@ -336,8 +323,6 @@ func TestSetDefaultStringSliceValue(t *testing.T) {
 	err = flagSet4.CommandLine.Parse([]string{"-test", "item1,\"item2\""})
 	require.Nil(t, err)
 	require.Equal(t, StringSlice{"item1", "item2"}, data4, "could not get correct string slice")
-
-	tearDown(t.Name())
 }
 
 func TestCaseSensitiveFlagSet(t *testing.T) {
@@ -376,11 +361,6 @@ func TestCaseSensitiveFlagSet(t *testing.T) {
 	actual = resultOutput[strings.Index(resultOutput, "Flags:\n"):]
 	expected = "Flags:\n   -v, -verbose  show verbose output\n"
 	assert.Equal(t, expected, actual)
-}
-
-func tearDown(uniqueValue string) {
-	flag.CommandLine = flag.NewFlagSet(uniqueValue, flag.ContinueOnError)
-	flag.CommandLine.Usage = flag.Usage
 }
 
 func TestConfigDirMigration(t *testing.T) {
@@ -435,8 +415,6 @@ func TestConfigDirMigration(t *testing.T) {
 		require.FileExistsf(t, filepath.Join(newToolCfgDir, "config.yaml"), "config file not created in new config dir")
 		require.FileExistsf(t, filepath.Join(newToolCfgDir, "provider-config.yaml"), "config file not created in new config dir")
 	}
-
-	tearDown(t.Name())
 }
 
 func createEmptyFilesinDir(t *testing.T, dirname string) {

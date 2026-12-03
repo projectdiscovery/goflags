@@ -21,7 +21,6 @@ func TestEnumSliceVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, []string{"type1"}, enumSliceData)
-		tearDown(t.Name())
 	})
 
 	t.Run("Test with multiple value", func(t *testing.T) {
@@ -34,7 +33,6 @@ func TestEnumSliceVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, []string{"type1", "type2"}, enumSliceData)
-		tearDown(t.Name())
 	})
 
 	t.Run("Test with invalid value", func(t *testing.T) {
@@ -56,7 +54,6 @@ func TestEnumSliceVar(t *testing.T) {
 			return
 		}
 		t.Fatalf("process ran with err %v, want exit error", err)
-		tearDown(t.Name())
 	})
 }
 

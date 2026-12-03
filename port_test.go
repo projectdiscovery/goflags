@@ -169,7 +169,6 @@ func TestPortListWithSpacesViaFlagSet(t *testing.T) {
 	err := flagSet.Parse()
 	require.Nil(t, err)
 	require.ElementsMatch(t, p.AsPorts(), []int{80, 443}, "could not get correct ports")
-	tearDown(t.Name())
 }
 
 func TestPortKeywordInListViaFlagSet(t *testing.T) {
@@ -185,7 +184,6 @@ func TestPortKeywordInListViaFlagSet(t *testing.T) {
 	require.Nil(t, err)
 	require.Len(t, p.AsPorts(), 101, "could not get correct ports")
 	require.Contains(t, p.AsPorts(), 31337)
-	tearDown(t.Name())
 }
 
 func BenchmarkPortStringFull(b *testing.B) {

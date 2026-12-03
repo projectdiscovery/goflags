@@ -21,7 +21,6 @@ func TestSizeVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, Size(2048), fileSize)
-		tearDown(t.Name())
 	})
 
 	t.Run("default-value", func(t *testing.T) {
@@ -36,7 +35,6 @@ func TestSizeVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, Size(2048), fileSize)
-		tearDown(t.Name())
 	})
 
 	t.Run("without-unit", func(t *testing.T) {
@@ -44,7 +42,6 @@ func TestSizeVar(t *testing.T) {
 		err := fileSize.Set("2")
 		assert.Nil(t, err)
 		assert.Equal(t, Size(2097152), fileSize)
-		tearDown(t.Name())
 	})
 
 	t.Run("invalid-size-unit", func(t *testing.T) {
@@ -52,6 +49,5 @@ func TestSizeVar(t *testing.T) {
 		err := fileSize.Set("2kilobytes")
 		assert.NotNil(t, err)
 		assert.ErrorContains(t, err, "parse error")
-		tearDown(t.Name())
 	})
 }

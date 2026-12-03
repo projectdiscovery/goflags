@@ -23,7 +23,6 @@ func TestFlagSet_SetConfigFilePath(t *testing.T) {
 	gotFilePath, err := flagSet.GetConfigFilePath()
 	assert.Nil(t, err)
 	assert.Equal(t, configFilePath, gotFilePath)
-	tearDown(t.Name())
 }
 
 func TestFlagSet_SetConfigFilePaths(t *testing.T) {

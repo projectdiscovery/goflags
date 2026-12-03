@@ -23,7 +23,6 @@ func TestDurationVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, 2*24*time.Hour, tt)
-		tearDown(t.Name())
 	})
 
 	t.Run("without-unit", func(t *testing.T) {
@@ -39,7 +38,6 @@ func TestDurationVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, 2*time.Second, tt)
-		tearDown(t.Name())
 	})
 }
 
