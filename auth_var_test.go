@@ -9,8 +9,8 @@ import (
 
 func TestAuthVarWithValue(t *testing.T) {
 	const envKey = "TEST_AUTH_KEY"
-	os.Unsetenv(envKey)
-	defer os.Unsetenv(envKey)
+
+	t.Setenv(envKey, "")
 
 	var authValue string
 	flagSet := NewFlagSet()
@@ -24,8 +24,8 @@ func TestAuthVarWithValue(t *testing.T) {
 
 func TestAuthVarWithShortFlag(t *testing.T) {
 	const envKey = "TEST_AUTH_KEY_SHORT"
-	os.Unsetenv(envKey)
-	defer os.Unsetenv(envKey)
+
+	t.Setenv(envKey, "")
 
 	var authValue string
 	flagSet := NewFlagSet()
@@ -39,8 +39,8 @@ func TestAuthVarWithShortFlag(t *testing.T) {
 
 func TestAuthVarFromExistingEnv(t *testing.T) {
 	const envKey = "TEST_AUTH_KEY_ENV"
-	os.Setenv(envKey, "env-token")
-	defer os.Unsetenv(envKey)
+
+	t.Setenv(envKey, "env-token")
 
 	var authValue string
 	flagSet := NewFlagSet()
@@ -53,8 +53,8 @@ func TestAuthVarFromExistingEnv(t *testing.T) {
 
 func TestAuthVarFlagOverridesEnv(t *testing.T) {
 	const envKey = "TEST_AUTH_KEY_OVERRIDE"
-	os.Setenv(envKey, "env-token")
-	defer os.Unsetenv(envKey)
+
+	t.Setenv(envKey, "env-token")
 
 	var authValue string
 	flagSet := NewFlagSet()

@@ -28,7 +28,9 @@ func (a *AuthVar) Set(value string) error {
 	}
 
 	if a.envKey != "" && *a.field != "" {
-		os.Setenv(a.envKey, *a.field)
+		// Ignore the error: the flag package reports a failed Set with the
+		// raw value, which here is the token.
+		_ = os.Setenv(a.envKey, *a.field)
 	}
 	return nil
 }

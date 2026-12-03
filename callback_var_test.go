@@ -86,6 +86,6 @@ func TestFailCallback(t *testing.T) {
 
 func updateCallbackFunc(_ string, cliOutput io.Writer) func() {
 	return func() {
-		fmt.Fprintf(cliOutput, "updated successfully!")
+		_, _ = fmt.Fprintf(cliOutput, "updated successfully!")
 	}
 }
