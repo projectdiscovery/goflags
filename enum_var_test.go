@@ -26,7 +26,6 @@ func TestSuccessfulEnumVar(t *testing.T) {
 	err := flagSet.Parse()
 	assert.Nil(t, err)
 	assert.Equal(t, "type1", enumString)
-	tearDown(t.Name())
 }
 
 func TestFailEnumVar(t *testing.T) {
@@ -48,7 +47,6 @@ func TestFailEnumVar(t *testing.T) {
 		return
 	}
 	t.Fatalf("process ran with err %v, want exit error", err)
-	tearDown(t.Name())
 }
 
 func TestAllowedTypesStringIsSorted(t *testing.T) {

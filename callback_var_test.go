@@ -29,7 +29,6 @@ func TestSuccessfulCallback(t *testing.T) {
 	err := flagSet.Parse()
 	assert.Nil(t, err)
 	assert.Equal(t, want, got.String())
-	tearDown(t.Name())
 }
 
 func TestConfigFileDoesNotExecuteCallback(t *testing.T) {
@@ -81,7 +80,6 @@ func TestFailCallback(t *testing.T) {
 		return
 	}
 	t.Fatalf("process ran with err %v, want exit error", err)
-	tearDown(t.Name())
 }
 
 func updateCallbackFunc(_ string, cliOutput io.Writer) func() {

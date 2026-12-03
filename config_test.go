@@ -37,7 +37,6 @@ func TestGenerateDefaultConfig(t *testing.T) {
 	parts := strings.SplitN(defaultConfig, "\n", 2)
 
 	require.Equal(t, example, parts[1], "could not get correct default config")
-	tearDown(t.Name())
 }
 
 func TestGenerateDefaultConfigUsesCanonicalAlias(t *testing.T) {
@@ -101,8 +100,6 @@ int64-value: 9876543210`
 	require.Equal(t, true, data4, "could not get correct bool")
 	require.Equal(t, time.Hour, data5, "could not get correct duration")
 	require.Equal(t, int64(9876543210), data6, "could not get correct int64")
-
-	tearDown(t.Name())
 }
 
 func TestConfigFileCascade(t *testing.T) {
@@ -789,5 +786,4 @@ config-only:
 	require.Nil(t, err, "could not merge temporary config")
 
 	require.Equal(t, StringSlice{"test", "test2"}, data, "could not get correct string slice")
-	tearDown(t.Name())
 }
