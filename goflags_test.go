@@ -196,7 +196,9 @@ func TestIncorrectFlagsCausePanic(t *testing.T) {
 		for _, badFlagName := range badFlagNames {
 			result = append(result, flagPair{"", badFlagName})
 			result = append(result, flagPair{badFlagName, ""})
-			result = append(result, flagPair{badFlagName, badFlagName})
+			// A distinct second name: flag panics on a redefined name before
+			// usageFunc runs.
+			result = append(result, flagPair{badFlagName, badFlagName + badFlagName})
 		}
 		return result
 	}
@@ -204,7 +206,7 @@ func TestIncorrectFlagsCausePanic(t *testing.T) {
 	for index, tuple := range createTestParameters() {
 		uniqueName := strconv.Itoa(index)
 		t.Run(uniqueName, func(t *testing.T) {
-			assert.Panics(t, func() {
+			assert.PanicsWithValue(t, "CLI arguments cannot be empty.", func() {
 				tearDown(uniqueName)
 
 				flagSet := NewFlagSet()
