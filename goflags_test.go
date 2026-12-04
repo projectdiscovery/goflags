@@ -163,6 +163,8 @@ UPDATE:
 }
 
 func TestIncorrectStringFlagsCausePanic(t *testing.T) {
+	askForHelp(t)
+
 	flagSet := NewFlagSet()
 	var stringData string
 
@@ -173,6 +175,8 @@ func TestIncorrectStringFlagsCausePanic(t *testing.T) {
 }
 
 func TestIncorrectFlagsCausePanic(t *testing.T) {
+	askForHelp(t)
+
 	type flagPair struct {
 		Short, Long string
 	}
@@ -202,6 +206,17 @@ func TestIncorrectFlagsCausePanic(t *testing.T) {
 			})
 		})
 	}
+}
+
+// askForHelp sets os.Args to a bare -h until the test ends, because
+// usageFunc prints nothing unless the command line asks for help.
+func askForHelp(t *testing.T) {
+	t.Helper()
+
+	args := os.Args
+	os.Args = []string{args[0], "-h"}
+
+	t.Cleanup(func() { os.Args = args })
 }
 
 type testSliceValue []interface{}
