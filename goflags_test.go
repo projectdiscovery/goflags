@@ -282,7 +282,7 @@ Value2 "
 value3`
 	err := os.WriteFile(testFile, []byte(testFileData), permissionutil.ConfigFilePermission)
 	require.Nil(t, err, "could not write temporary values file")
-	defer os.Remove(testFile)
+	t.Cleanup(func() { assert.NoError(t, os.Remove(testFile)) })
 
 	os.Args = []string{
 		os.Args[0],

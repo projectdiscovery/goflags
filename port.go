@@ -2,6 +2,7 @@ package goflags
 
 import (
 	"encoding/json"
+	"maps"
 	"sort"
 	"strconv"
 	"strings"
@@ -9,7 +10,6 @@ import (
 	_ "embed"
 
 	mapsutil "github.com/projectdiscovery/utils/maps"
-	"golang.org/x/exp/maps"
 )
 
 var (

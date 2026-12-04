@@ -92,7 +92,7 @@ func (flagSet *FlagSet) DynamicVar(field interface{}, long string, defaultValue 
 // DynamicVarP same as DynamicVar but with short name
 func (flagSet *FlagSet) DynamicVarP(field interface{}, long, short string, defaultValue interface{}, usage string) *FlagData {
 	// validate field and defaultValue
-	if reflect.TypeOf(field).Kind() != reflect.Ptr {
+	if reflect.TypeOf(field).Kind() != reflect.Pointer {
 		panic(fmt.Errorf("-%v flag field must be a pointer", long))
 	}
 	if reflect.TypeOf(field).Elem().Kind() != reflect.TypeOf(defaultValue).Kind() {
