@@ -21,7 +21,6 @@ func TestEnumSliceVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, []string{"type1"}, enumSliceData)
-		tearDown(t.Name())
 	})
 
 	t.Run("Test with multiple value", func(t *testing.T) {
@@ -34,14 +33,14 @@ func TestEnumSliceVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, []string{"type1", "type2"}, enumSliceData)
-		tearDown(t.Name())
 	})
 
 	t.Run("Test with invalid value", func(t *testing.T) {
 		if os.Getenv("IS_SUB_PROCESS") == "1" {
 			flagSet := NewFlagSet()
 
-			flagSet.EnumSliceVar(&enumSliceData, "enum", []EnumVariable{Nil}, "enum", AllowdTypes{"type1": Type1, "type2": Type2})
+			flagSet.EnumSliceVar(&enumSliceData, "enum", []EnumVariable{Type1}, "enum",
+				AllowdTypes{"type1": Type1, "type2": Type2})
 			os.Args = []string{
 				os.Args[0],
 				"--enum", "type3",
@@ -49,14 +48,17 @@ func TestEnumSliceVar(t *testing.T) {
 			_ = flagSet.Parse()
 			return
 		}
-		cmd := exec.Command(os.Args[0], "-test.run=TestFailEnumVar")
+
+		testRun := "-test.run=^TestEnumSliceVar$/^Test_with_invalid_value$"
+		cmd := exec.CommandContext(t.Context(), os.Args[0], testRun) //nolint:gosec // re-runs this test binary
 		cmd.Env = append(os.Environ(), "IS_SUB_PROCESS=1")
-		err := cmd.Run()
+
+		out, err := cmd.CombinedOutput()
 		if e, ok := err.(*exec.ExitError); ok && !e.Success() {
+			assert.Contains(t, string(out), `invalid value "type3" for flag -enum`)
 			return
 		}
 		t.Fatalf("process ran with err %v, want exit error", err)
-		tearDown(t.Name())
 	})
 }
 

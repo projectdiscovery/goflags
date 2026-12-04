@@ -21,7 +21,6 @@ func TestDynamicVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, false, b)
-		tearDown(t.Name())
 	})
 
 	t.Run("with bool values accepted by strconv.ParseBool", func(t *testing.T) {
@@ -38,7 +37,6 @@ func TestDynamicVar(t *testing.T) {
 			err := flagSet.Parse()
 			assert.Nil(t, err)
 			assert.Equal(t, want, b, "-kev=%s", value)
-			tearDown(t.Name())
 		}
 	})
 
@@ -51,7 +49,6 @@ func TestDynamicVar(t *testing.T) {
 		err := flagSet.CommandLine.Set("kev", "yes")
 		assert.Error(t, err)
 		assert.True(t, b)
-		tearDown(t.Name())
 	})
 
 	t.Run("without value for int as type", func(t *testing.T) {
@@ -67,7 +64,6 @@ func TestDynamicVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, 25, i)
-		tearDown(t.Name())
 	})
 
 	t.Run("with value for int as type", func(t *testing.T) {
@@ -83,7 +79,6 @@ func TestDynamicVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, 100, i)
-		tearDown(t.Name())
 	})
 
 	t.Run("with value for float64 as type", func(t *testing.T) {
@@ -99,7 +94,6 @@ func TestDynamicVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, 100.0, f)
-		tearDown(t.Name())
 	})
 
 	t.Run("with value for string as type", func(t *testing.T) {
@@ -115,7 +109,6 @@ func TestDynamicVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, "test", s)
-		tearDown(t.Name())
 	})
 
 	t.Run("with value for string slice as type", func(t *testing.T) {
@@ -131,7 +124,6 @@ func TestDynamicVar(t *testing.T) {
 		err := flagSet.Parse()
 		assert.Nil(t, err)
 		assert.Equal(t, []string{"test1", "test2"}, s)
-		tearDown(t.Name())
 	})
 
 }

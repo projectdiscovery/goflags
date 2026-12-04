@@ -22,9 +22,9 @@ func TestRuntimeMap(t *testing.T) {
 		sb.WriteString("variable2=value2\n")
 		tempFile, err := os.CreateTemp(t.TempDir(), "test")
 		require.NoError(t, err, "could not create temp file")
-		defer tempFile.Close()
 		_, err = tempFile.WriteString(sb.String())
 		require.NoError(t, err, "could not write to temp file")
+		require.NoError(t, tempFile.Close(), "could not close temp file")
 		data2 := &RuntimeMap{}
 		err = data2.Set(tempFile.Name())
 		require.NoError(t, err, "could not set key-value")

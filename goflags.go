@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"reflect"
 	"strconv"
@@ -15,7 +16,6 @@ import (
 	fileutil "github.com/projectdiscovery/utils/file"
 	folderutil "github.com/projectdiscovery/utils/folder"
 	permissionutil "github.com/projectdiscovery/utils/permission"
-	"golang.org/x/exp/maps"
 )
 
 var (
@@ -481,9 +481,9 @@ func (flagSet *FlagSet) usageFunc() {
 	}
 
 	cliOutput := flagSet.CommandLine.Output()
-	fmt.Fprintf(cliOutput, "%s\n\n", flagSet.description)
-	fmt.Fprintf(cliOutput, "Usage:\n  %s [flags]\n\n", os.Args[0])
-	fmt.Fprintf(cliOutput, "Flags:\n")
+	_, _ = fmt.Fprintf(cliOutput, "%s\n\n", flagSet.description)
+	_, _ = fmt.Fprintf(cliOutput, "Usage:\n  %s [flags]\n\n", os.Args[0])
+	_, _ = fmt.Fprintf(cliOutput, "Flags:\n")
 
 	writer := tabwriter.NewWriter(cliOutput, 0, 0, 1, ' ', 0)
 
@@ -509,7 +509,7 @@ func (flagSet *FlagSet) usageFunc() {
 
 	// If there is a custom help text specified, print it
 	if !isEmpty(flagSet.customHelpText) {
-		fmt.Fprintf(cliOutput, "\n%s\n", flagSet.customHelpText)
+		_, _ = fmt.Fprintf(cliOutput, "\n%s\n", flagSet.customHelpText)
 	}
 }
 
@@ -548,10 +548,11 @@ func (flagSet *FlagSet) usageFuncInternal(writer *tabwriter.Writer) {
 				return
 			}
 			result := createUsageString(data, currentFlag)
-			fmt.Fprint(writer, result, "\n")
+			_, _ = fmt.Fprint(writer, result, "\n")
 		}
 	})
-	writer.Flush()
+
+	_ = writer.Flush()
 }
 
 // usageFuncForGroups prints usage for command line flags with grouping enabled
@@ -565,18 +566,19 @@ func (flagSet *FlagSet) usageFuncForGroups(cliOutput io.Writer, writer *tabwrite
 
 	// Print Any additional flag that may have been left
 	if len(otherOptions) > 0 {
-		fmt.Fprintf(cliOutput, "%s:\n", normalizeGroupDescription(flagSet.OtherOptionsGroupName))
+		_, _ = fmt.Fprintf(cliOutput, "%s:\n", normalizeGroupDescription(flagSet.OtherOptionsGroupName))
 
 		for _, option := range otherOptions {
-			fmt.Fprint(writer, option, "\n")
+			_, _ = fmt.Fprint(writer, option, "\n")
 		}
-		writer.Flush()
+
+		_ = writer.Flush()
 	}
 }
 
 // displayGroupUsageFunc displays usage for a group
 func (flagSet *FlagSet) displayGroupUsageFunc(uniqueDeduper *uniqueDeduper, group groupData, cliOutput io.Writer, writer *tabwriter.Writer) []string {
-	fmt.Fprintf(cliOutput, "%s:\n", normalizeGroupDescription(group.description))
+	_, _ = fmt.Fprintf(cliOutput, "%s:\n", normalizeGroupDescription(group.description))
 
 	var otherOptions []string
 	flagSet.flagKeys.forEach(func(key string, data *FlagData) {
@@ -596,10 +598,11 @@ func (flagSet *FlagSet) displayGroupUsageFunc(uniqueDeduper *uniqueDeduper, grou
 				return
 			}
 			result := createUsageString(data, currentFlag)
-			fmt.Fprint(writer, result, "\n")
+			_, _ = fmt.Fprint(writer, result, "\n")
 		}
 	})
-	writer.Flush()
+
+	_ = writer.Flush()
 	fmt.Printf("\n")
 	return otherOptions
 }
@@ -608,8 +611,8 @@ func (flagSet *FlagSet) displayGroupUsageFunc(uniqueDeduper *uniqueDeduper, grou
 func (flagSet *FlagSet) displaySingleFlagUsageFunc(name string, data *FlagData, _ io.Writer, writer *tabwriter.Writer) {
 	if currentFlag := flagSet.CommandLine.Lookup(name); currentFlag != nil {
 		result := createUsageString(data, currentFlag)
-		fmt.Fprint(writer, result, "\n")
-		writer.Flush()
+		_, _ = fmt.Fprint(writer, result, "\n")
+		_ = writer.Flush()
 	}
 }
 
@@ -663,7 +666,7 @@ func createUsageTypeAndDescription(currentFlag *flag.Flag, valueType reflect.Typ
 	if len(flagDisplayType) > 0 {
 		if flagDisplayType == "value" { // hardcoded in the goflags library
 			switch valueType.Kind() {
-			case reflect.Ptr:
+			case reflect.Pointer:
 				pointerTypeElement := valueType.Elem()
 				switch pointerTypeElement.Kind() {
 				case reflect.Slice, reflect.Array:
@@ -713,7 +716,8 @@ func isZeroValue(f *flag.Flag, value string) bool {
 	// This works unless the Value type is itself an interface type.
 	valueType := reflect.TypeOf(f.Value)
 	var zeroValue reflect.Value
-	if valueType.Kind() == reflect.Ptr {
+
+	if valueType.Kind() == reflect.Pointer {
 		zeroValue = reflect.New(valueType.Elem())
 	} else {
 		zeroValue = reflect.Zero(valueType)

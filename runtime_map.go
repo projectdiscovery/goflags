@@ -58,7 +58,8 @@ func (runtimeMap *RuntimeMap) Set(value string) error {
 			if err != nil {
 				return err
 			}
-			defer f.Close()
+
+			defer func() { _ = f.Close() }()
 			scanner := bufio.NewScanner(f)
 			for scanner.Scan() {
 				text := scanner.Text()
