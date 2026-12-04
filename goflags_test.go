@@ -189,7 +189,9 @@ func TestIncorrectFlagsCausePanic(t *testing.T) {
 		for _, badFlagName := range badFlagNames {
 			result = append(result, flagPair{"", badFlagName})
 			result = append(result, flagPair{badFlagName, ""})
-			result = append(result, flagPair{badFlagName, badFlagName})
+			// A distinct second name: flag panics on a redefined name before
+			// usageFunc runs.
+			result = append(result, flagPair{badFlagName, badFlagName + badFlagName})
 		}
 		return result
 	}
