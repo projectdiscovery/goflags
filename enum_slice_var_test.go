@@ -35,6 +35,16 @@ func TestEnumSliceVar(t *testing.T) {
 		assert.Equal(t, []string{"type1", "type2"}, enumSliceData)
 	})
 
+	t.Run("Test with spaces around values", func(t *testing.T) {
+		flagSet := NewFlagSet()
+		flagSet.EnumSliceVar(&enumSliceData, "enum", []EnumVariable{Type1}, "enum", AllowdTypes{"type1": Type1, "type2": Type2})
+		// Set goes through the same flag.Value as Parse, but returns the
+		// error instead of exiting the test binary.
+		err := flagSet.CommandLine.Set("enum", "type1, type2")
+		assert.Nil(t, err)
+		assert.Equal(t, []string{"type1", "type2"}, enumSliceData)
+	})
+
 	t.Run("Test with invalid value", func(t *testing.T) {
 		if os.Getenv("IS_SUB_PROCESS") == "1" {
 			flagSet := NewFlagSet()
