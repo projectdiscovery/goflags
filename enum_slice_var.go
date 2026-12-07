@@ -19,7 +19,9 @@ func (e *EnumSliceVar) String() string {
 
 func (e *EnumSliceVar) Set(value string) error {
 	values := strings.Split(value, ",")
-	for _, v := range values {
+	for i, v := range values {
+		v = strings.TrimSpace(v)
+		values[i] = v
 		_, ok := e.allowedTypes[v]
 		if !ok {
 			return fmt.Errorf("allowed values are %v", e.allowedTypes.String())
