@@ -222,3 +222,59 @@ func TestToStringSliceWithoutIsEmpty(t *testing.T) {
 		assert.Equal(t, StringSlice{"y"}, values)
 	})
 }
+
+func TestQuotedItemAfterSpace(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		options  Options
+		expected []string
+	}{
+		{
+			name:     "comma separated",
+			input:    `a, "b,c"`,
+			options:  CommaSeparatedStringSliceOptions,
+			expected: []string{"a", "b,c"},
+		},
+		{
+			name:     "spaces on both sides of the comma",
+			input:    `"a,b" , 'c,d'`,
+			options:  CommaSeparatedStringSliceOptions,
+			expected: []string{"a,b", "c,d"},
+		},
+		{
+			name:     "normalized",
+			input:    "A,\t`B,C`",
+			options:  NormalizedStringSliceOptions,
+			expected: []string{"a", "b,c"},
+		},
+		{
+			name:     "unclosed quote after a space stays plain text",
+			input:    `a, "b,c`,
+			options:  CommaSeparatedStringSliceOptions,
+			expected: []string{"a", ` "b`, "c"},
+		},
+		{
+			name:     "spaces inside the quotes are kept",
+			input:    `a, " b,c "`,
+			options:  CommaSeparatedStringSliceOptions,
+			expected: []string{"a", " b,c "},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := ToStringSlice(tc.input, tc.options)
+			assert.NoError(t, err)
+			assert.Equal(t, tc.expected, result)
+		})
+	}
+
+	t.Run("flag", func(t *testing.T) {
+		var values StringSlice
+		flagSet := NewFlagSet()
+		flagSet.StringSliceVarP(&values, "template", "t", nil, "templates", CommaSeparatedStringSliceOptions)
+		assert.NoError(t, flagSet.CommandLine.Set("template", `a.yaml, "my,templates/b.yaml"`))
+		assert.Equal(t, StringSlice{"a.yaml", "my,templates/b.yaml"}, values)
+	})
+}
