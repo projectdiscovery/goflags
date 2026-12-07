@@ -91,11 +91,15 @@ func ToStringSlice(value string, options Options) ([]string, error) {
 	} else {
 		index := 0
 		for index < len(value) {
-			// a closed quoted item can follow a comma and spaces, as in `a, "b,c"`
+			// a closed quoted item can follow a comma and spaces, as in `a, "b,c"`,
+			// as long as its closing quote ends the item
 			if rest := strings.TrimLeft(value[index:], " \t"); rest != "" {
 				if isQuote, quote := isQuote(rest[0]); isQuote {
-					if closed, _, _ := searchPart(rest[1:], quote); closed {
-						index = len(value) - len(rest)
+					if closed, _, consumed := searchPart(rest[1:], quote); closed {
+						after := strings.TrimLeft(rest[consumed+2:], " \t")
+						if after == "" || after[0] == ',' {
+							index = len(value) - len(rest)
+						}
 					}
 				}
 			}

@@ -255,6 +255,24 @@ func TestQuotedItemAfterSpace(t *testing.T) {
 			expected: []string{"a", ` "b`, "c"},
 		},
 		{
+			name:     "apostrophe in a later item does not close the quote",
+			input:    `a, 'x, it's`,
+			options:  CommaSeparatedStringSliceOptions,
+			expected: []string{"a", " 'x", " it's"},
+		},
+		{
+			name:     "apostrophe in a later item does not close the quote, normalized",
+			input:    `a, 'x, it's`,
+			options:  NormalizedStringSliceOptions,
+			expected: []string{"a", "x", "it's"},
+		},
+		{
+			name:     "spaces after the closing quote",
+			input:    `a, "b,c"  , d`,
+			options:  CommaSeparatedStringSliceOptions,
+			expected: []string{"a", "b,c", " d"},
+		},
+		{
 			name:     "spaces inside the quotes are kept",
 			input:    `a, " b,c "`,
 			options:  CommaSeparatedStringSliceOptions,
