@@ -79,11 +79,11 @@ func ToStringSlice(value string, options Options) ([]string, error) {
 		}
 	}
 	if fileutil.FileExists(value) && options.IsFromFile != nil && options.IsFromFile(value) {
-		linesChan, err := fileutil.ReadFile(value)
+		lines, err := readLines(value)
 		if err != nil {
 			return nil, err
 		}
-		for line := range linesChan {
+		for _, line := range lines {
 			addPartToResult(line)
 		}
 	} else if options.IsRaw != nil && options.IsRaw(value) {

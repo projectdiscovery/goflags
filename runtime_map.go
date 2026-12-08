@@ -1,10 +1,8 @@
 package goflags
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
-	"os"
 	"sort"
 	"strings"
 
@@ -54,21 +52,14 @@ func (runtimeMap *RuntimeMap) Set(value string) error {
 	} else {
 		// this could be a file if so check and load it
 		if fileutil.FileExists(value) {
-			f, err := os.Open(value)
+			lines, err := readLines(value)
 			if err != nil {
 				return err
 			}
-
-			defer func() { _ = f.Close() }()
-			scanner := bufio.NewScanner(f)
-			for scanner.Scan() {
-				text := scanner.Text()
+			for _, text := range lines {
 				if idxSep := strings.Index(text, kvSep); idxSep > 0 {
 					runtimeMap.kv[text[:idxSep]] = text[idxSep+1:]
 				}
-			}
-			if err := scanner.Err(); err != nil {
-				return err
 			}
 		}
 	}
