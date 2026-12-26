@@ -8,6 +8,8 @@ import (
 type EnumSliceVar struct {
 	allowedTypes AllowdTypes
 	value        *[]string
+	// changed is set once value holds values given by the user, not the defaults
+	changed bool
 }
 
 func (e *EnumSliceVar) String() string {
@@ -27,6 +29,11 @@ func (e *EnumSliceVar) Set(value string) error {
 			return fmt.Errorf("allowed values are %v", e.allowedTypes.String())
 		}
 	}
-	*e.value = values
+	// if new values are provided, we remove default ones
+	if !e.changed {
+		*e.value = nil
+		e.changed = true
+	}
+	*e.value = append(*e.value, values...)
 	return nil
 }

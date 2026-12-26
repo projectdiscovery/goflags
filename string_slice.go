@@ -6,12 +6,12 @@ import (
 
 var (
 	optionMap           map[*StringSlice]Options
-	optionDefaultValues map[*StringSlice][]string
+	optionDefaultValues map[*StringSlice]*defaultList[[]string]
 )
 
 func init() {
 	optionMap = make(map[*StringSlice]Options)
-	optionDefaultValues = make(map[*StringSlice][]string)
+	optionDefaultValues = make(map[*StringSlice]*defaultList[[]string])
 }
 
 // StringSlice is a slice of strings
@@ -28,10 +28,11 @@ func (stringSlice *StringSlice) Set(value string) error {
 		return err
 	}
 	// if new values are provided, we remove default ones
-	if defaultValue, ok := optionDefaultValues[stringSlice]; ok {
-		if sliceutil.Equal(*stringSlice, defaultValue) {
+	if defaults, ok := optionDefaultValues[stringSlice]; ok && !defaults.replaced {
+		if sliceutil.Equal(*stringSlice, defaults.values) {
 			*stringSlice = []string{}
 		}
+		defaults.replaced = true
 	}
 
 	*stringSlice = append(*stringSlice, values...)

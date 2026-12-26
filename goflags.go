@@ -313,7 +313,7 @@ func (flagSet *FlagSet) StringSliceVarP(field *StringSlice, long, short string, 
 			_ = field.Set(value)
 		}
 	}
-	optionDefaultValues[field] = *field
+	optionDefaultValues[field] = &defaultList[[]string]{values: *field}
 	flagData := &FlagData{
 		usage:        usage,
 		long:         long,
@@ -389,7 +389,7 @@ func (flagSet *FlagSet) PortVarP(field *Port, long, short string, defaultValue [
 	for _, item := range defaultValue {
 		_ = field.Set(item)
 	}
-	portOptionDefaultValues[field] = maps.Clone(field.kv)
+	portOptionDefaultValues[field] = &defaultList[map[int]struct{}]{values: maps.Clone(field.kv)}
 
 	flagData := &FlagData{
 		usage:        usage,
@@ -456,12 +456,14 @@ func (flagSet *FlagSet) EnumSliceVarP(field *[]string, long, short string, defau
 		long:         long,
 		defaultValue: strings.Join(*field, ","),
 	}
+	// one value for both names, so that -s a -long b keeps a and b
+	enumSlice := &EnumSliceVar{allowedTypes: allowedTypes, value: field}
 	if short != "" {
 		flagData.short = short
-		flagSet.CommandLine.Var(&EnumSliceVar{allowedTypes, field}, short, usage)
+		flagSet.CommandLine.Var(enumSlice, short, usage)
 		flagSet.flagKeys.Set(short, flagData)
 	}
-	flagSet.CommandLine.Var(&EnumSliceVar{allowedTypes, field}, long, usage)
+	flagSet.CommandLine.Var(enumSlice, long, usage)
 	flagSet.flagKeys.Set(long, flagData)
 	return flagData
 }

@@ -497,6 +497,10 @@ func setConfigValue(flagValue flag.Value, value interface{}) (func(), error) {
 		restore()
 		return nil, err
 	}
+	// a flag parsed after the config file replaces its values, like defaults
+	if enumSlice, ok := flagValue.(*EnumSliceVar); ok {
+		enumSlice.changed = false
+	}
 
 	return restore, nil
 }
@@ -534,8 +538,12 @@ func resetConfigValue(flagValue flag.Value) func() {
 	switch value := flagValue.(type) {
 	case *StringSlice:
 		oldValue := *value
+		restoreDefaults := optionDefaultValues[value].keepState()
 		*value = nil
-		return func() { *value = oldValue }
+		return func() {
+			*value = oldValue
+			restoreDefaults()
+		}
 	case *RuntimeMap:
 		oldValue := value.kv
 		value.kv = nil
@@ -546,8 +554,12 @@ func resetConfigValue(flagValue flag.Value) func() {
 		return func() { value.kv = oldValue }
 	case *Port:
 		oldValue := value.kv
+		restoreDefaults := portOptionDefaultValues[value].keepState()
 		value.kv = nil
-		return func() { value.kv = oldValue }
+		return func() {
+			value.kv = oldValue
+			restoreDefaults()
+		}
 	case *EnumSliceVar:
 		oldValue := *value.value
 		*value.value = nil

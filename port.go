@@ -16,7 +16,7 @@ var (
 	//go:embed ports_data.json
 	portsData string
 
-	portOptionDefaultValues map[*Port]map[int]struct{}
+	portOptionDefaultValues map[*Port]*defaultList[map[int]struct{}]
 	servicesMap             map[string][]int
 )
 
@@ -26,7 +26,7 @@ func init() {
 		panic(err)
 	}
 
-	portOptionDefaultValues = make(map[*Port]map[int]struct{})
+	portOptionDefaultValues = make(map[*Port]*defaultList[map[int]struct{}])
 }
 
 // Port is a list of unique ports in a normalized format
@@ -66,10 +66,11 @@ func (port *Port) Set(value string) error {
 	port.normalizePortValue(newKv, value)
 
 	// if new values are provided, we remove default ones
-	if defaultValue, ok := portOptionDefaultValues[port]; ok {
-		if maps.Equal(port.kv, defaultValue) {
+	if defaults, ok := portOptionDefaultValues[port]; ok && !defaults.replaced {
+		if maps.Equal(port.kv, defaults.values) {
 			port.kv = make(map[int]struct{})
 		}
+		defaults.replaced = true
 	}
 
 	port.kv = mapsutil.Merge(port.kv, newKv)
