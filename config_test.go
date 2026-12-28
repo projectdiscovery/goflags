@@ -76,14 +76,13 @@ func TestConfigFileDataTypes(t *testing.T) {
 	flagSet.DurationVar(&data5, "duration-value", time.Hour, "Bool value example")
 	flagSet.Int64Var(&data6, "int64-value", 0, "Int64 value example")
 
+	// no key here names no flag: a config file that carries one is refused now
+	// (see config_strict_keys_test.go), so the fixture holds only real flags
 	configFileData := `
 string-value: test
 slice-value:
  - test
  - test2
-severity:
- - info
- - high
 int-value: 543
 bool-value: true
 duration-value: 1h

@@ -10,6 +10,7 @@ import (
 	"path"
 	"reflect"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -159,6 +160,107 @@ func newConfigTarget(flagData *FlagData, name string, flagValue flag.Value) conf
 	return target
 }
 
+// rejectConfigKeysNoFlagTakes fails a config layer that names a key no flag
+// takes, or one whose flag is deliberately left out of config files.
+//
+// The merge only reads the keys it recognises, so a typo or a key left over from
+// an older version used to leave that option at its default while the run looked
+// configured. The same silence covered a key naming a callback flag, which the
+// merge skips on purpose: accepting it here would keep the file looking applied
+// when that one option was dropped.
+func (flagSet *FlagSet) rejectConfigKeysNoFlagTakes(filePath string, data map[string]interface{}) error {
+	known := flagSet.configKeys()
+	if len(data) == 0 {
+		return nil
+	}
+
+	var unknown []string
+	for key := range data {
+		if known[key] {
+			continue
+		}
+		// a flag registered on the command line directly is a known key, whether
+		// or not the merge takes it from a config file
+		if flagSet.CommandLine.Lookup(key) != nil {
+			continue
+		}
+		unknown = append(unknown, key)
+	}
+	if len(unknown) == 0 {
+		return nil
+	}
+	sort.Strings(unknown)
+
+	return fmt.Errorf("config file %q: unknown option(s): %s", filePath, flagSet.describeConfigKeys(unknown))
+}
+
+// configKeys is the set of keys a config file may carry: the flags the merge
+// reads, minus the ones it skips.
+func (flagSet *FlagSet) configKeys() map[string]bool {
+	keys := make(map[string]bool, len(flagSet.flagKeys.keys))
+	for _, key := range flagSet.flagKeys.keys {
+		if data, ok := flagSet.flagKeys.values[key]; ok && data.skipConfig {
+			continue
+		}
+		keys[key] = true
+	}
+	return keys
+}
+
+// describeConfigKeys names each key, pointing at the nearest known key when the
+// key is one or two edits away, which is what a typo is.
+func (flagSet *FlagSet) describeConfigKeys(unknown []string) string {
+	known := flagSet.configKeys()
+	for _, key := range flagSet.flagKeys.keys {
+		known[key] = true
+	}
+	flagSet.CommandLine.VisitAll(func(f *flag.Flag) { known[f.Name] = true })
+
+	described := make([]string, 0, len(unknown))
+	for _, key := range unknown {
+		if suggestion := nearestKey(key, known); suggestion != "" {
+			described = append(described, fmt.Sprintf("%s (did you mean %q?)", key, suggestion))
+			continue
+		}
+		described = append(described, key)
+	}
+	return strings.Join(described, ", ")
+}
+
+// nearestKey returns the known key closest to key when it is one or two edits
+// away, and "" otherwise.
+func nearestKey(key string, known map[string]bool) string {
+	best, bestDistance := "", 3
+	for candidate := range known {
+		d := editDistance(key, candidate)
+		if d < bestDistance || (d == bestDistance && candidate < best) {
+			best, bestDistance = candidate, d
+		}
+	}
+	return best
+}
+
+// editDistance is the Levenshtein distance between a and b.
+func editDistance(a, b string) int {
+	previous := make([]int, len(b)+1)
+	current := make([]int, len(b)+1)
+	for j := range previous {
+		previous[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		current[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			current[j] = min(previous[j]+1, current[j-1]+1, previous[j-1]+cost)
+		}
+		previous, current = current, previous
+	}
+	return previous[len(b)]
+}
+
 type configAssignment struct {
 	target     configTarget
 	value      interface{}
@@ -199,6 +301,10 @@ func (flagSet *FlagSet) mergeConfigFiles(filePaths []string) error {
 		data, err := readConfigFile(filePath)
 		if err != nil {
 			return fmt.Errorf("read config file %q: %w", filePath, err)
+		}
+
+		if err := flagSet.rejectConfigKeysNoFlagTakes(filePath, data); err != nil {
+			return err
 		}
 
 		for _, key := range flagSet.flagKeys.keys {
