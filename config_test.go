@@ -888,3 +888,24 @@ func TestConfigMergeIgnoresAnUnknownKeyByDefault(t *testing.T) {
 	require.NoError(t, flagSet.MergeConfigFile(configFile))
 	require.Equal(t, 10, rate)
 }
+
+// Parse loads the config file on its own, so the strict check has to cover that
+// path too: a typo in the file Parse reads was dropped without a word, the same
+// as one in a file passed to MergeConfigFile.
+func TestStrictConfigCoversTheFileParseLoads(t *testing.T) {
+	configFile := filepath.Join(t.TempDir(), "config.yaml")
+	writeTestConfig(t, configFile, "ratee: 5\n")
+
+	flagSet := NewFlagSet()
+	flagSet.StrictConfig = true
+	var rate int
+	flagSet.IntVar(&rate, "rate", 150, "maximum requests per second")
+	flagSet.SetConfigFilePath(configFile)
+
+	err := flagSet.Parse("")
+	var unknown *UnknownConfigKeysError
+	require.ErrorAs(t, err, &unknown, "the file Parse loads is checked too")
+	require.Equal(t, []string{"ratee"}, unknown.Keys)
+	require.Equal(t, configFile, unknown.File, "the error names the file Parse loaded")
+	require.Equal(t, 150, rate, "nothing is applied when the file is refused")
+}
