@@ -194,11 +194,19 @@ func (assignments *configAssignments) merge(assignment configAssignment) {
 
 func (flagSet *FlagSet) mergeConfigFiles(filePaths []string) error {
 	assignments := newConfigAssignments(len(flagSet.flagKeys.keys))
+	knownNames := flagSet.configKeyNames()
 
 	for _, filePath := range filePaths {
 		data, err := readConfigFile(filePath)
 		if err != nil {
 			return fmt.Errorf("read config file %q: %w", filePath, err)
+		}
+
+		if flagSet.StrictConfig {
+			if unknown := unknownConfigKeys(data, knownNames); unknown != nil {
+				unknown.File = filePath
+				return unknown
+			}
 		}
 
 		for _, key := range flagSet.flagKeys.keys {
@@ -244,6 +252,120 @@ func (flagSet *FlagSet) mergeConfigFiles(filePaths []string) error {
 	}
 
 	return flagSet.applyConfigValues(assignments.ordered)
+}
+
+// configKeyNames returns every name a config file key may use: the long and the
+// short name of every flag, and every flag registered on the command line. A
+// flag that skips the config is a known name too, since a file may carry it and
+// is only not read for it.
+func (flagSet *FlagSet) configKeyNames() map[string]struct{} {
+	names := make(map[string]struct{}, len(flagSet.flagKeys.keys))
+	for _, key := range flagSet.flagKeys.keys {
+		names[key] = struct{}{}
+	}
+	flagSet.CommandLine.VisitAll(func(registeredFlag *flag.Flag) {
+		names[registeredFlag.Name] = struct{}{}
+	})
+	return names
+}
+
+// UnknownConfigKeysError reports the keys of a config file that name no flag.
+// Such a key is not an option of the tool, so the run keeps the default while
+// the file looks configured.
+type UnknownConfigKeysError struct {
+	// File is the config file the keys came from.
+	File string
+	// Keys are the keys that name no flag, in the order they are reported.
+	Keys []string
+	// Suggestions maps a key to the flag it is closest to, for the keys that
+	// are one or two edits from a flag name.
+	Suggestions map[string]string
+}
+
+func (e *UnknownConfigKeysError) Error() string {
+	parts := make([]string, 0, len(e.Keys))
+	for _, key := range e.Keys {
+		if suggestion, ok := e.Suggestions[key]; ok {
+			parts = append(parts, fmt.Sprintf("%s (did you mean %q?)", key, suggestion))
+			continue
+		}
+		parts = append(parts, key)
+	}
+	return fmt.Sprintf("config file %q has unknown option(s): %s", e.File, strings.Join(parts, ", "))
+}
+
+// unknownConfigKeys returns the config keys that name no flag, with the flag
+// each one is closest to when it is one or two edits away, or nil when every
+// key names a flag.
+func unknownConfigKeys(data map[string]interface{}, known map[string]struct{}) *UnknownConfigKeysError {
+	unknown := make([]string, 0)
+	for key := range data {
+		if _, ok := known[key]; !ok {
+			unknown = append(unknown, key)
+		}
+	}
+	if len(unknown) == 0 {
+		return nil
+	}
+
+	slices.Sort(unknown)
+	names := make([]string, 0, len(known))
+	for name := range known {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+
+	suggestions := make(map[string]string, len(unknown))
+	for _, key := range unknown {
+		if suggestion, ok := closestFlagName(key, names); ok {
+			suggestions[key] = suggestion
+		}
+	}
+
+	return &UnknownConfigKeysError{Keys: unknown, Suggestions: suggestions}
+}
+
+// closestFlagName returns the flag name closest to key, when one is close
+// enough that the key is more likely a typo than another option: a name that
+// differs only in case, or by one or two edits.
+func closestFlagName(key string, names []string) (string, bool) {
+	folded := strings.ToLower(key)
+	for _, name := range names {
+		if strings.ToLower(name) == folded {
+			return name, true
+		}
+	}
+
+	best := ""
+	bestDistance := 3
+	for _, name := range names {
+		if distance := editDistance(folded, strings.ToLower(name)); distance < bestDistance {
+			best, bestDistance = name, distance
+		}
+	}
+	return best, best != ""
+}
+
+// editDistance returns the number of insertions, deletions and substitutions
+// that turn a into b.
+func editDistance(a, b string) int {
+	previous := make([]int, len(b)+1)
+	current := make([]int, len(b)+1)
+	for j := range previous {
+		previous[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		current[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			current[j] = min(previous[j]+1, current[j-1]+1, previous[j-1]+cost)
+		}
+		previous, current = current, previous
+	}
+	return previous[len(b)]
 }
 
 func flagValueTarget(value flag.Value) reflect.Value {

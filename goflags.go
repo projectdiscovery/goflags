@@ -38,6 +38,13 @@ type FlagSet struct {
 	// OtherOptionsGroupName is the name for all flags not in a group
 	OtherOptionsGroupName string
 
+	// StrictConfig makes MergeConfigFile report the keys of a config file that
+	// name no flag instead of ignoring them. A key that names no flag leaves the
+	// option it was meant to set at its default, so a typo in a config file is
+	// otherwise silent. A key that names a flag which skips the config is a
+	// known name and is not reported.
+	StrictConfig bool
+
 	// commonFlags holds reference to CommonFlags if AddCommonFlags was called
 	commonFlags *CommonFlags
 }
