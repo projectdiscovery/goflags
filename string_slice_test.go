@@ -65,6 +65,16 @@ func TestNormalizedStringSlice(t *testing.T) {
 	}
 }
 
+func TestStringSliceVarRepeatedValuesKeepDefault(t *testing.T) {
+	var values StringSlice
+	flagSet := NewFlagSet()
+	flagSet.StringSliceVar(&values, "list", []string{"80"}, "list", CommaSeparatedStringSliceOptions)
+
+	assert.NoError(t, flagSet.CommandLine.Set("list", "80"))
+	assert.NoError(t, flagSet.CommandLine.Set("list", "443"))
+	assert.Equal(t, []string{"80", "443"}, []string(values))
+}
+
 func TestNormalizedOriginalStringSlice(t *testing.T) {
 	result, err := ToStringSlice("/Users/Home/Test/test.yaml", NormalizedOriginalStringSliceOptions)
 	assert.Nil(t, err)

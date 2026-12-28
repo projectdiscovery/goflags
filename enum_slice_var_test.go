@@ -85,3 +85,13 @@ func TestEnumSliceVarDefaultsKeepTheirOrder(t *testing.T) {
 		assert.Equal(t, "type2,type1", flagData.defaultValue)
 	}
 }
+
+func TestEnumSliceVarRepeatedFlagsAccumulateWithDefault(t *testing.T) {
+	var values []string
+	flagSet := NewFlagSet()
+	flagSet.EnumSliceVar(&values, "enum", []EnumVariable{Type1}, "enum", AllowdTypes{"type1": Type1, "type2": Type2})
+
+	assert.NoError(t, flagSet.CommandLine.Set("enum", "type1"))
+	assert.NoError(t, flagSet.CommandLine.Set("enum", "type2"))
+	assert.Equal(t, []string{"type1", "type2"}, values)
+}

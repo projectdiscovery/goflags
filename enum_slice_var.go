@@ -10,6 +10,8 @@ type EnumSliceVar struct {
 	value        *[]string
 }
 
+var enumSliceDefaultValues = make(map[*[]string]struct{})
+
 func (e *EnumSliceVar) String() string {
 	if e.value != nil {
 		return strings.Join(*e.value, ",")
@@ -27,6 +29,10 @@ func (e *EnumSliceVar) Set(value string) error {
 			return fmt.Errorf("allowed values are %v", e.allowedTypes.String())
 		}
 	}
-	*e.value = values
+	if _, ok := enumSliceDefaultValues[e.value]; ok {
+		*e.value = nil
+		delete(enumSliceDefaultValues, e.value)
+	}
+	*e.value = append(*e.value, values...)
 	return nil
 }

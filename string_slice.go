@@ -1,9 +1,5 @@
 package goflags
 
-import (
-	sliceutil "github.com/projectdiscovery/utils/slice"
-)
-
 var (
 	optionMap           map[*StringSlice]Options
 	optionDefaultValues map[*StringSlice][]string
@@ -27,11 +23,10 @@ func (stringSlice *StringSlice) Set(value string) error {
 	if err != nil {
 		return err
 	}
-	// if new values are provided, we remove default ones
-	if defaultValue, ok := optionDefaultValues[stringSlice]; ok {
-		if sliceutil.Equal(*stringSlice, defaultValue) {
-			*stringSlice = []string{}
-		}
+	// the first user-provided value replaces the defaults; later values append
+	if _, ok := optionDefaultValues[stringSlice]; ok {
+		*stringSlice = []string{}
+		delete(optionDefaultValues, stringSlice)
 	}
 
 	*stringSlice = append(*stringSlice, values...)
