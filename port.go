@@ -2,7 +2,6 @@ package goflags
 
 import (
 	"encoding/json"
-	"maps"
 	"sort"
 	"strconv"
 	"strings"
@@ -65,11 +64,10 @@ func (port *Port) Set(value string) error {
 	newKv := make(map[int]struct{})
 	port.normalizePortValue(newKv, value)
 
-	// if new values are provided, we remove default ones
-	if defaultValue, ok := portOptionDefaultValues[port]; ok {
-		if maps.Equal(port.kv, defaultValue) {
-			port.kv = make(map[int]struct{})
-		}
+	// the first user-provided value replaces the defaults; later values append
+	if _, ok := portOptionDefaultValues[port]; ok {
+		port.kv = make(map[int]struct{})
+		delete(portOptionDefaultValues, port)
 	}
 
 	port.kv = mapsutil.Merge(port.kv, newKv)

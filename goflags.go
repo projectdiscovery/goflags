@@ -307,6 +307,7 @@ func (flagSet *FlagSet) Int64Var(field *int64, long string, defaultValue int64, 
 // Use options to customize the behavior
 func (flagSet *FlagSet) StringSliceVarP(field *StringSlice, long, short string, defaultValue StringSlice, usage string, options Options) *FlagData {
 	optionMap[field] = options
+	delete(optionDefaultValues, field)
 	for _, defaultItem := range defaultValue {
 		values, _ := ToStringSlice(defaultItem, options)
 		for _, value := range values {
@@ -386,6 +387,7 @@ func (flagSet *FlagSet) PortVar(field *Port, long string, defaultValue []string,
 
 // PortVarP adds a port flag with a shortname and longname
 func (flagSet *FlagSet) PortVarP(field *Port, long, short string, defaultValue []string, usage string) *FlagData {
+	delete(portOptionDefaultValues, field)
 	for _, item := range defaultValue {
 		_ = field.Set(item)
 	}
@@ -442,6 +444,7 @@ func (flagSet *FlagSet) EnumSliceVar(field *[]string, long string, defaultValues
 
 // EnumVarP adds a enum flag with a shortname and longname
 func (flagSet *FlagSet) EnumSliceVarP(field *[]string, long, short string, defaultValues []EnumVariable, usage string, allowedTypes AllowdTypes) *FlagData {
+	delete(enumSliceDefaultValues, field)
 	var defaults []string
 	for _, defaultValue := range defaultValues {
 		defaults = append(defaults, allowedTypes.namesOf(defaultValue)...)
@@ -451,6 +454,7 @@ func (flagSet *FlagSet) EnumSliceVarP(field *[]string, long, short string, defau
 	}
 
 	*field = defaults
+	enumSliceDefaultValues[field] = struct{}{}
 	flagData := &FlagData{
 		usage:        usage,
 		long:         long,

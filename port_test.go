@@ -95,6 +95,16 @@ func TestPortSetIgnoresOutOfRangePorts(t *testing.T) {
 	})
 }
 
+func TestPortVarRepeatedValuesKeepDefault(t *testing.T) {
+	var port Port
+	flagSet := NewFlagSet()
+	flagSet.PortVar(&port, "ports", []string{"80"}, "ports")
+
+	require.NoError(t, flagSet.CommandLine.Set("ports", "80"))
+	require.NoError(t, flagSet.CommandLine.Set("ports", "443"))
+	require.ElementsMatch(t, []int{80, 443}, port.AsPorts())
+}
+
 func TestPortSetMixedKeywordLists(t *testing.T) {
 	t.Run("top-100,31337", func(t *testing.T) {
 		keywordOnly := &Port{}
