@@ -787,3 +787,125 @@ config-only:
 
 	require.Equal(t, StringSlice{"test", "test2"}, data, "could not get correct string slice")
 }
+
+// A config key that names no flag leaves the option it was meant to set at its
+// default, so a strict merge reports it instead of ignoring it.
+func TestStrictConfigReportsAnUnknownKey(t *testing.T) {
+	flagSet := NewFlagSet()
+	flagSet.StrictConfig = true
+	var rate int
+	flagSet.IntVar(&rate, "rate", 150, "maximum requests per second")
+
+	configFile := filepath.Join(t.TempDir(), "config.yaml")
+	writeTestConfig(t, configFile, "ratee: 5\nrate: 10")
+
+	err := flagSet.MergeConfigFile(configFile)
+	var unknown *UnknownConfigKeysError
+	require.ErrorAs(t, err, &unknown, "a key that names no flag must be reported")
+	require.Equal(t, []string{"ratee"}, unknown.Keys)
+	require.Equal(t, "rate", unknown.Suggestions["ratee"], "the key is one edit from rate")
+	require.Contains(t, err.Error(), `did you mean "rate"`)
+	require.Equal(t, 150, rate, "nothing is applied when the file is refused")
+}
+
+// The suggestion is the flag the key is closest to: the same name in another
+// case, one or two edits away, or nothing when it is further than that.
+func TestStrictConfigSuggestsTheClosestFlag(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		key        string
+		suggestion string
+	}{
+		{name: "another case", key: "Rate", suggestion: "rate"},
+		{name: "two edits", key: "rato", suggestion: "rate"},
+		{name: "far away", key: "zzzzzz", suggestion: ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			flagSet := NewFlagSet()
+			flagSet.StrictConfig = true
+			var rate int
+			flagSet.IntVar(&rate, "rate", 150, "maximum requests per second")
+
+			configFile := filepath.Join(t.TempDir(), "config.yaml")
+			writeTestConfig(t, configFile, test.key+": 5")
+
+			err := flagSet.MergeConfigFile(configFile)
+			var unknown *UnknownConfigKeysError
+			require.ErrorAs(t, err, &unknown)
+			require.Equal(t, []string{test.key}, unknown.Keys)
+			if test.suggestion == "" {
+				require.NotContains(t, unknown.Suggestions, test.key)
+				return
+			}
+			require.Equal(t, test.suggestion, unknown.Suggestions[test.key])
+		})
+	}
+}
+
+// A key that names a flag is applied whatever its spelling in the flag set: the
+// long name, the short name, and a flag that skips the config, which a file may
+// carry without it being read.
+func TestStrictConfigAcceptsEveryKnownKey(t *testing.T) {
+	flagSet := NewFlagSet()
+	flagSet.StrictConfig = true
+	var port string
+	var rate int
+	flagSet.StringVarP(&port, "port", "p", "80", "port to scan")
+	flagSet.IntVarP(&rate, "rate", "r", 150, "maximum requests per second")
+	flagSet.CallbackVar(func() {}, "update", "update the tool")
+
+	configFile := filepath.Join(t.TempDir(), "config.yaml")
+	writeTestConfig(t, configFile, "port: \"8005\"\nr: 25\nupdate: true\n")
+
+	require.NoError(t, flagSet.MergeConfigFile(configFile), "every key names a flag")
+	require.Equal(t, "8005", port)
+	require.Equal(t, 25, rate)
+}
+
+// A comment-only file names no key at all and merges as it did before.
+func TestStrictConfigAcceptsACommentOnlyFile(t *testing.T) {
+	flagSet := NewFlagSet()
+	flagSet.StrictConfig = true
+	var rate int
+	flagSet.IntVar(&rate, "rate", 150, "maximum requests per second")
+
+	configFile := filepath.Join(t.TempDir(), "config.yaml")
+	writeTestConfig(t, configFile, "# nothing here\n")
+
+	require.NoError(t, flagSet.MergeConfigFile(configFile))
+}
+
+// The strict check is opt-in, so a config file a tool already ships keeps
+// loading with a key it no longer names.
+func TestConfigMergeIgnoresAnUnknownKeyByDefault(t *testing.T) {
+	flagSet := NewFlagSet()
+	var rate int
+	flagSet.IntVar(&rate, "rate", 150, "maximum requests per second")
+
+	configFile := filepath.Join(t.TempDir(), "config.yaml")
+	writeTestConfig(t, configFile, "ratee: 5\nrate: 10\n")
+
+	require.NoError(t, flagSet.MergeConfigFile(configFile))
+	require.Equal(t, 10, rate)
+}
+
+// Parse loads the config file on its own, so the strict check has to cover that
+// path too: a typo in the file Parse reads was dropped without a word, the same
+// as one in a file passed to MergeConfigFile.
+func TestStrictConfigCoversTheFileParseLoads(t *testing.T) {
+	configFile := filepath.Join(t.TempDir(), "config.yaml")
+	writeTestConfig(t, configFile, "ratee: 5\n")
+
+	flagSet := NewFlagSet()
+	flagSet.StrictConfig = true
+	var rate int
+	flagSet.IntVar(&rate, "rate", 150, "maximum requests per second")
+	flagSet.SetConfigFilePath(configFile)
+
+	err := flagSet.Parse("")
+	var unknown *UnknownConfigKeysError
+	require.ErrorAs(t, err, &unknown, "the file Parse loads is checked too")
+	require.Equal(t, []string{"ratee"}, unknown.Keys)
+	require.Equal(t, configFile, unknown.File, "the error names the file Parse loaded")
+	require.Equal(t, 150, rate, "nothing is applied when the file is refused")
+}
