@@ -138,3 +138,33 @@ func TestFailedConfigKeepsDefaultReplaceable(t *testing.T) {
 	require.Equal(t, []int{443}, ports.AsPorts())
 	require.Equal(t, []string{"443"}, enums)
 }
+
+// The same after a default that code gave through Value.Set, which the config
+// file may replace, unlike a flag from the command line. It comes back when the
+// file can't be loaded, and the next value is added to it.
+func TestFailedConfigKeepsGivenDefault(t *testing.T) {
+	var list StringSlice
+	var ports Port
+	var enums []string
+	flagSet := NewFlagSet()
+	flagSet.StringSliceVar(&list, "list", []string{"80"}, "list", CommaSeparatedStringSliceOptions)
+	flagSet.PortVar(&ports, "port", []string{"80"}, "port")
+	flagSet.EnumSliceVar(&enums, "enum", []EnumVariable{0}, "enum", AllowdTypes{"80": 0, "443": 1})
+	flagSet.EnumSliceVar(&[]string{}, "invalid", []EnumVariable{0}, "invalid", AllowdTypes{"80": 0})
+
+	set := func(value string) {
+		for _, name := range []string{"list", "port", "enum"} {
+			require.NoError(t, flagSet.CommandLine.Lookup(name).Value.Set(value))
+		}
+	}
+	set("80")
+
+	config := filepath.Join(t.TempDir(), "config.yaml")
+	require.NoError(t, os.WriteFile(config, []byte("list: ['443']\nport: ['443']\nenum: ['443']\ninvalid: ['1']\n"), 0o600))
+	require.Error(t, flagSet.MergeConfigFile(config))
+
+	set("443")
+	require.Equal(t, []string{"80", "443"}, []string(list))
+	require.Equal(t, []int{80, 443}, ports.AsPorts())
+	require.Equal(t, []string{"80", "443"}, enums)
+}

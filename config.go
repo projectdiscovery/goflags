@@ -561,9 +561,12 @@ func resetConfigValue(flagValue flag.Value) func() {
 			restoreDefaults()
 		}
 	case *EnumSliceVar:
-		oldValue := *value.value
+		oldValue, oldChanged := *value.value, value.changed
 		*value.value = nil
-		return func() { *value.value = oldValue }
+		return func() {
+			*value.value = oldValue
+			value.changed = oldChanged
+		}
 	case *EnumVar:
 		oldValue := *value.value
 		return func() { *value.value = oldValue }
