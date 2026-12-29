@@ -12,14 +12,7 @@ import (
 	timeutil "github.com/projectdiscovery/utils/time"
 )
 
-var (
-	MaxRateLimitTime   = time.Minute // anything above time.Minute is not practical (for our use case)
-	rateLimitOptionMap map[*RateLimitMap]Options
-)
-
-func init() {
-	rateLimitOptionMap = make(map[*RateLimitMap]Options)
-}
+var MaxRateLimitTime = time.Minute // anything above time.Minute is not practical (for our use case)
 
 type RateLimit struct {
 	MaxCount uint
@@ -28,6 +21,12 @@ type RateLimit struct {
 
 type RateLimitMap struct {
 	kv map[string]RateLimit
+
+	// options are how this map's own flag tokenizes the value it is given.
+	// They used to live in a package-level map keyed by this pointer, which was
+	// written without a lock - two flag sets built at the same time raced on it
+	// - and never deleted from, so every map ever registered was retained.
+	options Options
 }
 
 // Set inserts a value to the map. Format: key=value
@@ -36,10 +35,7 @@ func (rateLimitMap *RateLimitMap) Set(value string) error {
 		rateLimitMap.kv = make(map[string]RateLimit)
 	}
 
-	option, ok := rateLimitOptionMap[rateLimitMap]
-	if !ok {
-		option = StringSliceOptions
-	}
+	option := rateLimitMap.options
 	rateLimits, err := ToStringSlice(value, option)
 	if err != nil {
 		return err
@@ -119,7 +115,7 @@ func (flagSet *FlagSet) RateLimitMapVarP(field *RateLimitMap, long, short string
 		panic(fmt.Errorf("field cannot be nil for flag -%v", long))
 	}
 
-	rateLimitOptionMap[field] = options
+	field.options = options
 	for _, defaultItem := range defaultValue {
 		values, _ := ToStringSlice(defaultItem, options)
 		for _, value := range values {
