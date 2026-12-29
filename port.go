@@ -18,6 +18,9 @@ var (
 
 	portOptionDefaultValues map[*Port]map[int]struct{}
 	servicesMap             map[string][]int
+	// servicesLowerMap maps the lower-case form of mixed-case service names to
+	// their ports, for case-insensitive lookups. Lower-case names stay in servicesMap.
+	servicesLowerMap map[string][]int
 )
 
 func init() {
@@ -27,6 +30,14 @@ func init() {
 	}
 
 	portOptionDefaultValues = make(map[*Port]map[int]struct{})
+
+	servicesLowerMap = make(map[string][]int)
+	for service, ports := range servicesMap {
+		lower := strings.ToLower(service)
+		if service != lower {
+			servicesLowerMap[lower] = ports
+		}
+	}
 }
 
 // Port is a list of unique ports in a normalized format
@@ -121,8 +132,7 @@ func (port *Port) normalizePortValue(portsMap map[int]struct{}, value string) {
 			continue
 		}
 
-		if ports, ok := servicesMap[item]; ok {
-			// Handle ftp,http,etc service names
+		if ports, ok := lookupService(item); ok {
 			port.appendPortsToKV(portsMap, ports)
 		} else if strings.Contains(item, ":") {
 			// Handle colon : based name like TCP:443
@@ -146,11 +156,38 @@ func (port *Port) appendPortsToKV(portsMap map[int]struct{}, ports []int) {
 	}
 }
 
-// parseWildcardService parses wildcard based service names
+// lookupService returns the ports of a service name. An exact match wins;
+// otherwise the name is matched case-insensitively.
+func lookupService(item string) ([]int, bool) {
+	if ports, ok := servicesMap[item]; ok {
+		return ports, true
+	}
+	lower := strings.ToLower(item)
+	if ports, ok := servicesMap[lower]; ok {
+		return ports, true
+	}
+	ports, ok := servicesLowerMap[lower]
+	return ports, ok
+}
+
+// parseWildcardService parses wildcard based service names.
+// Exact-case prefix matches win; otherwise prefixes are matched case-insensitively.
 func (port *Port) parseWildcardService(portsMap map[int]struct{}, item string) {
 	stripped := strings.TrimSuffix(item, "*")
+	strippedLower := strings.ToLower(stripped)
+
+	matchedExact := false
 	for service, ports := range servicesMap {
 		if strings.HasPrefix(service, stripped) {
+			matchedExact = true
+			port.appendPortsToKV(portsMap, ports)
+		}
+	}
+	if matchedExact {
+		return
+	}
+	for service, ports := range servicesMap {
+		if strings.HasPrefix(strings.ToLower(service), strippedLower) {
 			port.appendPortsToKV(portsMap, ports)
 		}
 	}
