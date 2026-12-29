@@ -8,6 +8,23 @@ import (
 	stringsutil "github.com/projectdiscovery/utils/strings"
 )
 
+// defaultList holds the default values of a list flag until the first value
+// given by the user replaces them. Comparing the current values with the
+// defaults is not enough: the user can also give the default values.
+type defaultList[T any] struct {
+	values   T
+	replaced bool
+}
+
+// keepState returns a function that restores whether the defaults were replaced.
+func (defaults *defaultList[T]) keepState() func() {
+	if defaults == nil {
+		return func() {}
+	}
+	replaced := defaults.replaced
+	return func() { defaults.replaced = replaced }
+}
+
 var quotes = []byte{'"', '\'', '`'}
 
 func isQuote(char byte) (bool, byte) {
