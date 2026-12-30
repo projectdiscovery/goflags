@@ -325,6 +325,12 @@ func (flagSet *FlagSet) configValueIsCallerOwned(target configTarget) bool {
 		return !configValueMatchesSnapshot(target.flagValue, dynamicValue.initialValue)
 	}
 
+	// AuthVar.String is empty so the token is not printed in the help, so
+	// compare the token itself with the value the flag started with.
+	if authValue, ok := target.flagValue.(*AuthVar); ok {
+		return authValue.field != nil && *authValue.field != authValue.initial
+	}
+
 	registeredFlag := flagSet.CommandLine.Lookup(target.name)
 	return registeredFlag != nil && !strings.EqualFold(registeredFlag.DefValue, target.flagValue.String())
 }
