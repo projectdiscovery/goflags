@@ -15,6 +15,10 @@ import (
 type AuthVar struct {
 	field  *string
 	envKey string
+	// initial is the value when the flag was registered, after loading the
+	// environment. It tells a value set by the caller apart from that
+	// starting value, since String must not return the token.
+	initial string
 }
 
 func (a *AuthVar) Set(value string) error {
@@ -40,11 +44,11 @@ func (a *AuthVar) IsBoolFlag() bool {
 	return true
 }
 
+// String returns an empty string. The flag package records String as the
+// default value when the flag is registered and prints it in the help, so
+// returning the token here would print a token loaded from the environment.
 func (a *AuthVar) String() string {
-	if a.field == nil {
-		return ""
-	}
-	return *a.field
+	return ""
 }
 
 func isBoolLikeValue(value string) bool {
@@ -87,8 +91,9 @@ func (flagSet *FlagSet) AuthVarP(field *string, long, short, envKey, usage strin
 	}
 
 	authVar := &AuthVar{
-		field:  field,
-		envKey: envKey,
+		field:   field,
+		envKey:  envKey,
+		initial: *field,
 	}
 
 	flagData := &FlagData{
