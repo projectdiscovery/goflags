@@ -127,4 +127,11 @@ func TestAuthVarConfigPrecedence(t *testing.T) {
 	assert.NoError(t, flagFlagSet.Parse("-auth=flag-token"))
 	assert.NoError(t, flagFlagSet.MergeConfigFile(configFile))
 	assert.Equal(t, "flag-token", fromFlag)
+
+	var fromCode string
+	codeFlagSet := NewFlagSet()
+	codeFlagSet.AuthVar(&fromCode, "auth", envKey, "authentication token")
+	fromCode = "code-token"
+	assert.NoError(t, codeFlagSet.MergeConfigFile(configFile))
+	assert.Equal(t, "code-token", fromCode)
 }
